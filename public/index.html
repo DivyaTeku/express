@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        form { margin-bottom: 20px; }
+        input { margin: 5px; padding: 8px; }
+        button { padding: 8px 16px; }
+        ul { list-style: none; padding: 0; }
+        li { border: 1px solid #ccc; margin: 5px; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Student Management System</h1>
+    
+    <h2>Add Student</h2>
+    <form id="addForm">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="email" id="email" placeholder="Email" required>
+        <input type="number" id="age" placeholder="Age" required>
+        <button type="submit">Add Student</button>
+    </form>
+    
+    <h2>Students</h2>
+    <ul id="studentsList"></ul>
+    
+    <script>
+        const apiUrl = '/api/students';
+        
+        async function loadStudents() {
+            const response = await fetch(apiUrl);
+            const students = await response.json();
+            const list = document.getElementById('studentsList');
+            list.innerHTML = '';
+            students.forEach(student => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <strong>${student.name}</strong> (${student.email}, Age: ${student.age})
+                    <button onclick="editStudent(${student.id})">Edit</button>
+                    <button onclick="deleteStudent(${student.id})">Delete</button>
+                `;
+                list.appendChild(li);
+            });
+        }
+        
+        document.getElementById('addForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const age = document.getElementById('age').value;
+            await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, email, age: parseInt(age) })
+            });
+            document.getElementById('addForm').reset();
+            loadStudents();
+        });
+        
+        async function deleteStudent(id) {
+            await fetch(`${apiUrl}/${id}`, { method: 'DELETE' });
+            loadStudents();
+        }
+        
+        function editStudent(id) {
+            // Simple edit: prompt for new values
+            const newName = prompt('New name:');
+            const newEmail = prompt('New email:');
+            const newAge = prompt('New age:');
+            if (newName && newEmail && newAge) {
+                fetch(`${apiUrl}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: newName, email: newEmail, age: parseInt(newAge) })
+                }).then(() => loadStudents());
+            }
+        }
+        
+        loadStudents();
+    </script>
+</body>
+</html>
